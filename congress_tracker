@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Term Tracker</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --fg: #0f172a;
+      --muted: #6b7280;
+      --muted-2: #9ca3af;
+      --card: #f8fafc;
+      --card-2: #f1f5f9;
+      --accent: #0ea5e9;
+      --badge: #e5e7eb;
+      --ring: #d1d5db;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      color: var(--fg);
+      background: var(--bg);
+    }
+    .container { max-width: 1100px; margin: 0 auto; padding: 24px 16px; }
+    header { display: flex; gap: 12px; align-items: start; justify-content: space-between; flex-wrap: wrap; margin-bottom: 24px;}
+    h1 { margin: 0 0 6px; font-size: clamp(24px, 3.5vw, 36px); }
+    .sub { color: var(--muted); font-size: 14px; }
+    .meta { display: flex; gap: 8px; align-items: center; color: var(--muted); font-size: 14px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--ring);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    @media (min-width: 860px) {
+      .grid { grid-template-columns: 2fr 1fr 1fr 1fr; }
+    }
+    label { font-size: 13px; font-weight: 600; display: block; }
+    input[type="text"], select {
+      width: 100%;
+      margin-top: 6px;
+      padding: 10px 12px;
+      border: 1px solid var(--ring);
+      border-radius: 10px;
+      font-size: 14px;
+      background: #fff;
+    }
+    .range-row { padding: 0 6px; }
+    input[type="range"] { width: 100%; }
+    .range-val { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: separate; border-spacing: 0 10px; }
+    thead th {
+      text-align: left; font-size: 13px; color: var(--muted); padding: 0 12px 6px;
+    }
+    tbody tr { background: var(--card-2); }
+    td { padding: 12px; vertical-align: middle; font-size: 14px; }
+    tr:hover { background: #eef2f7; }
+    .name { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+    .badge {
+      font-size: 10px; padding: 2px 8px; background: var(--badge); border-radius: 999px;
+    }
+    .sort-btn {
+      display: inline-flex; gap: 6px; align-items: center; border: none; background: none;
+      color: var(--muted); cursor: pointer; padding: 0; font: inherit;
+    }
+    .sort-btn:hover { text-decoration: underline; color: var(--fg); }
+    .empty { text-align: center; color: var(--muted); padding: 28px 0; font-size: 14px; }
+    footer { margin-top: 18px; color: var(--muted); font-size: 13px; display: grid; gap: 6px; }
+    .pill { display:inline-flex; gap:8px; align-items:center; }
+    .icon { width: 16px; height: 16px; display:inline-block; }
+    .srch { display:flex; align-items:center; gap:8px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Term Tracker</h1>
+        <p class="sub">See who has served <strong>10+ years</strong> in Congress. Filter by state, chamber, and years.</p>
+      </div>
+      <div class="meta"><span class="icon">🌐</span><span>Federal level • Starter demo</span></div>
+    </header>
+
+    <section class="card">
+      <div class="grid">
+        <div>
+          <label>Search</label>
+          <input id="q" type="text" placeholder="Name, state code, district..." />
+        </div>
+        <div>
+          <label>State</label>
+          <select id="statePick"></select>
+        </div>
+        <div>
+          <label>Chamber</label>
+          <select id="chamber">
+            <option value="ALL">ALL</option>
+            <option value="Senate">Senate</option>
+            <option value="House">House</option>
+          </select>
+        </div>
+        <div>
+          <label class="srch">Min years <span class="icon">🧰</span></label>
+          <div class="range-row">
+            <input id="minYears" type="range" min="0" max="50" step="1" value="10" />
+            <div class="range-val"><span id="minYearsVal">10</span>+ years</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th><button class="sort-btn" data-key="name">Name ⬍</button></th>
+            <th><button class="sort-btn" data-key="chamber">Chamber ⬍</button></th>
+            <th><button class="sort-btn" data-key="state">State ⬍</button></th>
+            <th>District/Seat</th>
+            <th>Start Date</th>
+            <th><button class="sort-btn" data-key="years">Years ⬍</button></th>
+            <th>Party</th>
+            <th>Source</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+
+    <div id="empty" class="empty" style="display:none;">No matches. Try a different filter.</div>
+
+    <footer>
+      <div class="pill"><span class="icon">👥</span><span>Data rule: “present service” start ≤ 2015-01-03 ⇒ 10+ years (as of 2025-09-30).</span></div>
+      <div class="pill"><span class="icon">✅</span><span>Sources: US Senate seniority list (119th); House Clerk Terms of Service (119th). Refresh after special elections.</span></div>
+    </footer>
+  </div>
+
+  <script>
+    // ===== DATA =====
+    const STARTER_DATA = [
+      { id:"schumer", name:"Chuck Schumer", chamber:"Senate", state:"NY", district_or_seat:"Class I", party:"D", start_date_present_service:"1999-01-03", source:"US Senate seniority (119th)" },
+      { id:"gillibrand", name:"Kirsten Gillibrand", chamber:"Senate", state:"NY", district_or_seat:"Class I", party:"D", start_date_present_service:"2009-01-26", source:"US Senate seniority (119th)" },
+      { id:"nadler", name:"Jerrold Nadler", chamber:"House", state:"NY", district_or_seat:"NY-12", party:"D", start_date_present_service:"1992-11-03", source:"House Clerk Terms of Service (119th)" },
+      { id:"velazquez", name:"Nydia Velázquez", chamber:"House", state:"NY", district_or_seat:"NY-7", party:"D", start_date_present_service:"1993-01-03", source:"House Clerk Terms of Service (119th)" },
+      { id:"meeks", name:"Gregory Meeks", chamber:"House", state:"NY", district_or_seat:"NY-5", party:"D", start_date_present_service:"1998-02-03", source:"House Clerk Terms of Service (119th)" },
+      { id:"clarke", name:"Yvette Clarke", chamber:"House", state:"NY", district_or_seat:"NY-9", party:"D", start_date_present_service:"2007-01-03", source:"House Clerk Terms of Service (119th)" },
+      { id:"tonko", name:"Paul Tonko", chamber:"House", state:"NY", district_or_seat:"NY-20", party:"D", start_date_present_service:"2009-01-03", source:"House Clerk Terms of Service (119th)" },
+      { id:"jeffries", name:"Hakeem Jeffries", chamber:"House", state:"NY", district_or_seat:"NY-8", party:"D", start_date_present_service:"2013-01-03", source:"House Clerk Terms of Service (119th)" },
+      { id:"meng", name:"Grace Meng", chamber:"House", state:"NY", district_or_seat:"NY-6", party:"D", start_date_present_service:"2013-01-03", source:"House Clerk Terms of Service (119th)" },
+      { id:"mcconnell", name:"Mitch McConnell", chamber:"Senate", state:"KY", district_or_seat:"Class II", party:"R", start_date_present_service:"1985-01-03", source:"US Senate seniority (119th)" },
+      { id:"pelosi", name:"Nancy Pelosi", chamber:"House", state:"CA", district_or_seat:"CA-11", party:"D", start_date_present_service:"1987-06-02", source:"House Clerk Terms of Service (119th)" },
+      { id:"rogersky", name:"Harold Rogers", chamber:"House", state:"KY", district_or_seat:"KY-5", party:"R", start_date_present_service:"1981-01-03", source:"House Clerk Terms of Service (119th)" },
+    ];
+
+    // ===== CONSTANTS & STATE =====
+    const TODAY = new Date("2025-09-30"); // keep in sync with site updates
+    const $ = (sel) => document.querySelector(sel);
+    const $tbody = $('#tbody');
+    const $empty = $('#empty');
+    const $q = $('#q');
+    const $statePick = $('#statePick');
+    const $chamber = $('#chamber');
+    const $minYears = $('#minYears');
+    const $minYearsVal = $('#minYearsVal');
+
+    let sortKey = 'years';
+    let sortDir = 'desc';
+
+    // ===== HELPERS =====
+    function yearsServed(start) {
+      const s = new Date(start);
+      let years = TODAY.getFullYear() - s.getFullYear();
+      const m = TODAY.getMonth() - s.getMonth();
+      if (m < 0 || (m === 0 && TODAY.getDate() < s.getDate())) years -= 1;
+      return years;
+    }
+
+    function computeRows() {
+      const q = $q.value.trim().toLowerCase();
+      const statePick = $statePick.value;
+      const chamber = $chamber.value;
+      const minYears = Number($minYears.value);
+
+      let rows = STARTER_DATA.map(d => ({ ...d, years: yearsServed(d.start_date_present_service) }));
+
+      if (q) {
+        rows = rows.filter(r =>
+          r.name.toLowerCase().includes(q) ||
+          r.state.toLowerCase().includes(q) ||
+          r.district_or_seat.toLowerCase().includes(q)
+        );
+      }
+      if (statePick !== 'ALL') rows = rows.filter(r => r.state === statePick);
+      if (chamber !== 'ALL') rows = rows.filter(r => r.chamber === chamber);
+      rows = rows.filter(r => r.years >= minYears);
+
+      rows.sort((a, b) => {
+        const dir = (sortDir === 'asc') ? 1 : -1;
+        if (sortKey === 'years') return (a.years - b.years) * dir;
+        if (sortKey === 'name') return a.name.localeCompare(b.name) * dir;
+        if (sortKey === 'state') return a.state.localeCompare(b.state) * dir;
+        if (sortKey === 'chamber') return a.chamber.localeCompare(b.chamber) * dir;
+        return 0;
+      });
+
+      return rows;
+    }
+
+    function render() {
+      const rows = computeRows();
+      $tbody.innerHTML = '';
+      if (!rows.length) {
+        $empty.style.display = '';
+        return;
+      }
+      $empty.style.display = 'none';
+
+      const frag = document.createDocumentFragment();
+      rows.forEach(row => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>
+            <div class="name">
+              <span>${row.name}</span>
+              ${row.years >= 10 ? `<span class="badge">10+ yrs</span>` : ``}
+            </div>
+          </td>
+          <td>${row.chamber}</td>
+          <td>${row.state}</td>
+          <td>${row.district_or_seat}</td>
+          <td style="white-space:nowrap;">${row.start_date_present_service}</td>
+          <td>${row.years}</td>
+          <td>${row.party}</td>
+          <td style="font-size:12px;color:var(--muted);">${row.source}</td>
+        `;
+        frag.appendChild(tr);
+      });
+      $tbody.appendChild(frag);
+    }
+
+    function initFilters() {
+      const states = Array.from(new Set(STARTER_DATA.map(d => d.state))).sort();
+      $statePick.innerHTML = `<option value="ALL">ALL</option>` + states.map(s => `<option value="${s}">${s}</option>`).join('');
+      $minYearsVal.textContent = $minYears.value;
+    }
+
+    // ===== EVENTS =====
+    document.addEventListener('input', (e) => {
+      if (e.target === $q) render();
+      if (e.target === $statePick) render();
+      if (e.target === $chamber) render();
+      if (e.target === $minYears) {
+        $minYearsVal.textContent = e.target.value;
+        render();
+      }
+    });
+
+    document.addEventListener('click', (e) => {
+      const btn = e.target.closest('.sort-btn');
+      if (!btn) return;
+      const key = btn.getAttribute('data-key');
+      if (sortKey === key) {
+        sortDir = sortDir === 'asc' ? 'desc' : 'asc';
+      } else {
+        sortKey = key;
+        sortDir = (key === 'years') ? 'desc' : 'asc';
+      }
+      render();
+    });
+
+    // ===== START =====
+    initFilters();
+    render();
+  </script>
+</body>
+</html>
